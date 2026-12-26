@@ -1,0 +1,26 @@
+{
+  "name": "pagetap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PageTap - passive in-page network capture: Chrome MV3 extension.",
+  "scripts": {
+    "build": "node scripts/build-extension.mjs",
+    "dev": "node scripts/build-extension.mjs --watch",
+    "zip": "node scripts/build-extension.mjs --zip",
+    "typecheck": "tsc --noEmit",
+    "selftest": "node scripts/bridge-regression.ts",
+    "rpc-test": "node scripts/rpc-failure-regression.ts",
+    "icons": "node scripts/gen-icons.ts"
+  },
+  "devDependencies": {
+    "@pagetap/core": "*",
+    "@pagetap/protocol": "*",
+    "@types/chrome": "^0.3.7",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

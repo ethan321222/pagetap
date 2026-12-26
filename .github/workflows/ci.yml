@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Ubuntu：构建并测试 Chrome MV3 扩展，上传扩展产物目录
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # 插件编译依赖 protocol + core 先行，产物在 apps/extension/dist/pagetap
+      - name: Build extension
+        run: npm run build:protocol && npm run build:core && npm run build:extension
+      - name: Test extension
+        run: npm run test:extension
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pagetap-extension
+          path: apps/extension/dist/pagetap
+          retention-days: 90
+
+  # Windows：全量验证（边界检查 / 构建 / 类型检查 / 全部测试）后编译 pt.exe，并实际运行冒烟
+  pt-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Verify (boundaries, build, typecheck, all tests)
+        run: npm run verify
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.10
+      - name: Build pt.exe
+        run: node scripts/build/build.mjs --target bun-windows-x64
+      - name: Smoke test pt.exe
+        run: |
+          set -e
+          ./dist/pt/pt.exe --version
+          ./dist/pt/pt.exe server start --port 17990
+          ./dist/pt/pt.exe health --endpoint http://127.0.0.1:17990
+          ./dist/pt/pt.exe server stop
+      - name: Upload pt.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pagetap-pt-windows
+          path: dist/pt/pt.exe
+          retention-days: 90

@@ -1,0 +1,29 @@
+{
+  "name": "pagetap-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PageTap local receiver - zero-dependency TypeScript WebSocket receiver with pluggable CaptureStore and optional sanitized record forwarding.",
+  "scripts": {
+    "server": "node --import tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "selftest": "node --import tsx scripts/selftest.ts",
+    "forward-test": "node --import tsx scripts/forward-regression.ts",
+    "records-test": "node --import tsx scripts/records-regression.ts",
+    "rpc-test": "node --import tsx scripts/rpc-reply-regression.ts"
+  },
+  "dependencies": {
+    "@pagetap/archive": "*",
+    "@pagetap/core": "*",
+    "@pagetap/node-utils": "*",
+    "@pagetap/protocol": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

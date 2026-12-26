@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="options.css">
+  <title>PageTap 设置</title>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <img class="mark" src="../icons/brand.svg" alt="PageTap">
+        <div>
+          <h1>PageTap 设置</h1>
+          <p>Chrome MV3 扩展 · 被动监听 · 本地 WebSocket 转发</p>
+        </div>
+      </div>
+      <a class="back" href="../popup/popup.html">返回面板</a>
+    </header>
+
+    <section>
+      <h2>接收端</h2>
+      <label class="field">
+        <span>WebSocket 地址</span>
+        <input id="wsUrl" type="text" placeholder="ws://127.0.0.1:17890/pagetap">
+        <small>服务端只监听 127.0.0.1。修改后会自动重连。</small>
+      </label>
+      <label class="field">
+        <span>Token（可选）</span>
+        <input id="token" type="password" placeholder="留空表示不校验">
+        <small>需与服务端 <code>--token</code> 一致。</small>
+      </label>
+    </section>
+
+    <section>
+      <h2>采集规则</h2>
+      <p class="hint">
+        规则从上到下<b>逐条匹配，第一条命中即生效</b>。字段之间是「且」关系，留空的字段不参与判断。
+        Header 名<b>统一小写</b>，值是<b>忽略大小写的子串匹配</b>（如 <code>json</code> 命中 <code>application/json; charset=utf-8</code>）。
+        某个 header 读不到（例如跨域被隐藏）时视为<b>无法判断</b>，不拦截、按转发处理（fail-open）。
+        <code>send</code> 才发送并记录响应体，<code>skip</code> 则整个请求都不发。
+      </p>
+      <div id="rules" class="rules"></div>
+      <div class="rule-actions">
+        <button id="addRule" type="button">+ 添加规则</button>
+        <span class="rule-tip">默认：仅 JSON 响应 → send，其余 → skip</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>采集行为</h2>
+      <div class="checks">
+        <label><input id="enabled" type="checkbox"> 启用采集</label>
+        <label><input id="captureFetch" type="checkbox"> 监听 fetch</label>
+        <label><input id="captureXhr" type="checkbox"> 监听 XMLHttpRequest</label>
+        <label><input id="captureMediaDom" type="checkbox"> DOM 扫描 img/video/audio 的 URL</label>
+        <label><input id="captureWebRequestMeta" type="checkbox"> webRequest 元信息（无响应体的资源）</label>
+        <label><input id="dedupeWebRequest" type="checkbox"> 对 webRequest 记录做去重</label>
+        <label><input id="debug" type="checkbox"> <b>输出诊断日志</b>（各 console 里过滤 <code>[PageTap]</code>）</label>
+      </div>
+      <div class="field-grid">
+        <label class="field">
+          <span>离线队列上限（条）</span>
+          <input id="queueLimit" type="number" min="100" step="100">
+        </label>
+        <label class="field">
+          <span>批量上报间隔（毫秒）</span>
+          <input id="batchMs" type="number" min="10" step="10">
+        </label>
+        <label class="field">
+          <span>单条响应体上限（MB）</span>
+          <input id="maxBodyMb" type="number" min="0.1" max="8" step="0.1">
+          <small>默认 1MB，最大 8MB（安全天花板）。超限的响应体不发送，只记元信息。</small>
+        </label>
+      </div>
+    </section>
+
+    <div class="bar">
+      <button id="save" class="primary">保存设置</button>
+      <button id="reset">恢复默认</button>
+      <span id="msg"></span>
+    </div>
+
+    <footer>
+      单条响应体上限可在上方配置（1MB 默认 / 8MB 硬顶）。无 chrome.debugger · 不重发请求 · 不使用 CDP。加载方式：<code>npm run build</code> 后，在 <code>chrome://extensions</code> → 开发者模式 → 加载已解压的扩展程序 → 选择 <code>dist/pagetap/</code> 目录。
+    </footer>
+  </main>
+
+  <script src="../src/protocol.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

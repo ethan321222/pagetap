@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="actions.css">
+  <title>PageTap 动作测试台</title>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img class="mark" src="../icons/brand.svg" alt="PageTap">
+      <div class="brand">
+        <h1>动作测试台</h1>
+        <p>独立动作能力 · 与网络采集完全隔离 · 不重发请求</p>
+      </div>
+      <button id="back" class="quiet">返回采集面板</button>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="card-head">
+          <h2>打开 URL</h2>
+          <code>cmd = open</code>
+        </div>
+        <p class="desc">四种方式共用一个实现：service worker 的 <code>PAGETAP_OPEN_PAGE.openPage()</code>。本页只提交参数，不碰采集链路。</p>
+        <div class="row">
+          <input id="url" type="text" placeholder="https://example.com（可不写协议）" spellcheck="false" autocomplete="off">
+          <select id="mode" aria-label="打开方式">
+            <option value="tab">新标签 · 前台</option>
+            <option value="background">新标签 · 后台</option>
+            <option value="window">新窗口</option>
+            <option value="reuse">复用当前页</option>
+          </select>
+          <button id="go" class="primary">打开</button>
+        </div>
+        <div id="result" class="result" hidden></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>获取页面 DOM</h2>
+          <code>cmd = getDom</code>
+        </div>
+        <p class="desc">本能力只接受 <b>tabId</b>。手上是 URL？先用下面的「查 tabId」转换；命中多个会提示并取第一个。</p>
+        <div class="row">
+          <input id="targetTab" type="number" min="1" placeholder="tabId（必填），如 123" spellcheck="false">
+        </div>
+        <div class="row second">
+          <input id="lookupUrl" type="text" placeholder="URL 子串，如 baidu.com（查到后自动填入上方）" spellcheck="false" autocomplete="off">
+          <button id="lookupGo" class="quiet">查 tabId</button>
+        </div>
+        <div class="row second">
+          <select id="domFormat" aria-label="内容格式">
+            <option value="html">outerHTML</option>
+            <option value="text">innerText</option>
+          </select>
+          <input id="domSelector" type="text" placeholder="CSS selector（可选，只取该元素）" spellcheck="false" autocomplete="off">
+          <button id="domGo" class="primary">读取</button>
+        </div>
+        <div id="domMeta" class="meta" hidden></div>
+        <pre id="domOut" class="dom-out" hidden></pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>语义快照（可交互元素）</h2>
+          <code>cmd = getInteractives</code>
+        </div>
+        <p class="desc">只取可点击/可输入的元素，每个带一个短命 <b>ref</b>（如 <code>@e3</code>）。这是给 AI 看的主输入；点击时用「点击元素」卡片填同一个 ref。ref 在页面变化后失效，需重新快照。</p>
+        <div class="row second">
+          <input id="interSelector" type="text" placeholder="CSS selector（可选，只扫描该子树）" spellcheck="false" autocomplete="off">
+          <button id="interGo" class="primary">生成快照</button>
+        </div>
+        <div id="interMeta" class="meta" hidden></div>
+        <pre id="interOut" class="dom-out" hidden></pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>等待加载完成</h2>
+          <code>waitTabs / waitNavigation / waitContent</code>
+        </div>
+        <p class="desc">三种<b>互相独立</b>的等待方法，任选一种调用；只接受 <b>tabId</b>。填 selector 可继续等 SPA 渲染出该元素（load 完成不等于数据就绪）。超时写死 30 秒 / selector 15 秒。</p>
+        <div class="row">
+          <input id="waitTab" type="number" min="1" placeholder="tabId（必填），open 后自动带入" spellcheck="false">
+        </div>
+        <div class="row second">
+          <input id="waitSelector" type="text" placeholder="CSS selector（可选，等 SPA 数据渲染）" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="row second variants">
+          <button id="waitByTabs" class="variant">tabs API</button>
+          <button id="waitByNavigation" class="variant">webNavigation</button>
+          <button id="waitByContent" class="variant">content script</button>
+        </div>
+        <div id="waitMeta" class="meta" hidden></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>滚动页面</h2>
+          <code>cmd = scroll</code>
+        </div>
+        <p class="desc">只接受 <b>tabId</b>，滚动主 frame，不改 DOM、不派发合成事件。结果会回传滚动前后位置。</p>
+        <div class="row">
+          <input id="scrollTab" type="number" min="1" placeholder="tabId（必填），open 后自动带入" spellcheck="false">
+        </div>
+        <div class="row second">
+          <select id="scrollDir" aria-label="滚动方向">
+            <option value="down">向下</option>
+            <option value="up">向上</option>
+            <option value="top">回到顶部</option>
+            <option value="bottom">到底部</option>
+          </select>
+          <input id="scrollPixels" type="number" min="1" max="100000" placeholder="步长像素（默认 600）" spellcheck="false">
+          <select id="scrollBehavior" aria-label="滚动方式">
+            <option value="auto">auto（立即）</option>
+            <option value="smooth">smooth（平滑）</option>
+          </select>
+        </div>
+        <div class="row second">
+          <input id="scrollSelector" type="text" placeholder="CSS selector（可选，滚到该元素，优先于方向）" spellcheck="false" autocomplete="off">
+          <button id="scrollGo" class="primary">滚动</button>
+        </div>
+        <div id="scrollMeta" class="meta" hidden></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>浏览器动作</h2>
+          <code>captureScreenshot / clickElement / getPageMeta / executeScript / fetchPage</code>
+        </div>
+        <p class="desc">五项能力共用同一个 <b>tabId</b>（open 后自动带入）。截图会激活目标标签；<code>executeScript</code> / <code>fetchPage</code> 是显式动作，不产生采集记录、不进 WebSocket。</p>
+        <div class="row">
+          <input id="actTab" type="number" min="1" placeholder="tabId（必填），open 后自动带入" spellcheck="false">
+          <button id="actMeta" class="quiet">读取元信息</button>
+          <button id="actShot" class="quiet">截图</button>
+        </div>
+        <div class="row second">
+          <input id="actSelector" type="text" placeholder="click 用的 CSS selector" spellcheck="false" autocomplete="off">
+          <input id="actRef" type="text" placeholder="或用 ref（如 @e3，优先）" spellcheck="false" autocomplete="off">
+          <button id="actClick" class="quiet">点击元素</button>
+        </div>
+        <div class="row second">
+          <textarea id="actCode" class="code-input" rows="3" placeholder="executeScript 代码，如：document.title" spellcheck="false"></textarea>
+        </div>
+        <div class="row second">
+          <select id="actWorld" aria-label="执行 world">
+            <option value="MAIN">MAIN world</option>
+            <option value="ISOLATED">ISOLATED world</option>
+          </select>
+          <button id="actEval" class="quiet">执行脚本</button>
+        </div>
+        <div class="row second">
+          <input id="actUrl" type="text" placeholder="fetch URL（http(s)）" spellcheck="false" autocomplete="off">
+          <select id="actMethod" aria-label="HTTP 方法">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+          </select>
+          <button id="actFetch" class="quiet">发起 fetch</button>
+        </div>
+        <div id="actResult" class="meta" hidden></div>
+        <pre id="actOut" class="dom-out" hidden></pre>
+        <img id="actShotImg" class="shot-img" alt="截图预览" hidden>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>标签工具</h2>
+          <code>getTabList / activateTab / closeTab</code>
+        </div>
+        <p class="desc"><b>getTabList</b> 是发现能力，不收 tabId，只列元数据不读页面内容。点列表行可把 tabId 填入下方。<b>activateTab</b> / <b>closeTab</b> 只收 tabId；closeTab 拒绝关闭扩展页与 chrome:// 页面。</p>
+        <div class="row">
+          <input id="tabFilter" type="text" placeholder="URL 子串过滤（可选），如 baidu.com" spellcheck="false" autocomplete="off">
+          <button id="tabListGo" class="quiet">列出标签</button>
+        </div>
+        <div id="tabListOut" class="tab-list" hidden></div>
+        <div class="row second">
+          <input id="toolTab" type="number" min="1" placeholder="tabId（必填），点上方列表行自动带入" spellcheck="false">
+          <button id="tabActivate" class="quiet">激活</button>
+          <button id="tabClose" class="danger">关闭</button>
+        </div>
+        <div id="toolMeta" class="meta" hidden></div>
+      </section>
+
+      <section class="card placeholder">
+        <div class="card-head"><h2>后续动作</h2><span class="pill">预留</span></div>
+        <p class="desc">所有动作测试都放在本页，不放进「设置」——设置里只保留网络采集配置。</p>
+        <div class="soon">
+          <div><strong>滚动页面</strong><span>ISOLATED scrollBy</span></div>
+          <div><strong>点击元素</strong><span>先探测定级</span></div>
+          <div><strong>更多页面操作</strong><span>按需求再加</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>只允许 http(s) · 不注入脚本 · 不使用 debugger / CDP</footer>
+  </div>
+
+  <script src="../src/protocol.js"></script>
+  <script src="actions.js"></script>
+</body>
+</html>

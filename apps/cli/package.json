@@ -1,0 +1,24 @@
+{
+  "name": "@pagetap/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PageTap CLI - argv to ServiceCall adapter over the single HTTP /call endpoint",
+  "scripts": {
+    "dev": "node --import tsx src/bin.ts",
+    "typecheck": "tsc --noEmit",
+    "cli-test": "node --import tsx scripts/cli-regression.ts"
+  },
+  "dependencies": {
+    "@pagetap/protocol": "*",
+    "cac": "^7.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

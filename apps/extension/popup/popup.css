@@ -1,0 +1,115 @@
+* { box-sizing: border-box; }
+:root {
+  --bg: #fbfafd;
+  --card: #ffffff;
+  --line: #ede9f2;
+  --ink: #2d2938;
+  --sub: #8a8398;
+  --muted: #a8a2b5;
+  --accent: #8573b0;
+  --accent-deep: #685791;
+  --accent-soft: #f3effa;
+  --accent-line: #ded5ec;
+  --focus: #8b5cf6;
+}
+body {
+  margin: 0 auto;
+  width: 340px;
+  max-width: 100%;
+  font: 13px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 16px 14px;
+  background: var(--card);
+}
+.mark { width: 34px; height: 34px; flex: none; display: block; object-fit: contain; }
+.brand-text { flex: 1; min-width: 0; }
+h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+header p { margin: 1px 0 0; font-size: 11px; color: var(--sub); }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dot.on { background: var(--focus); box-shadow: 0 0 0 3px #8b5cf622; }
+.dot.off { background: #c4becf; box-shadow: 0 0 0 3px #c4becf22; }
+.dot.pause { background: #d9a154; box-shadow: 0 0 0 3px #d9a15422; }
+
+.panel {
+  margin: 0 12px; padding: 4px 14px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.status-line { padding: 10px 0 8px; display: flex; align-items: baseline; gap: 9px; }
+.status-label { font-size: 12px; color: var(--sub); }
+.status-line strong { font-size: 14px; font-weight: 600; color: var(--accent-deep); }
+.server-line {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 0 11px; border-bottom: 1px solid var(--line);
+}
+.server-line span { color: var(--sub); flex: none; font-size: 11.5px; }
+.server-line code {
+  font-size: 11px; color: #6f687e; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 13px 0 0; }
+.stat {
+  background: var(--accent-soft); border-radius: 10px;
+  padding: 10px 6px; text-align: center;
+}
+.stat span { display: block; font-size: 11px; color: var(--sub); margin-bottom: 4px; }
+.stat strong { font-size: 19px; font-weight: 600; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+
+.perm { padding-top: 13px; }
+.probe-btn {
+  width: 100%; padding: 9px 6px; border: 1px dashed var(--accent-line); border-radius: 9px;
+  background: #fcfbfe; color: var(--accent-deep); cursor: pointer; font-size: 12px; font-weight: 600;
+}
+.probe-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.perm-result {
+  margin-top: 8px; padding: 9px 11px; border-radius: 9px;
+  font-size: 12px; font-weight: 600; line-height: 1.5; word-break: break-all;
+}
+.perm-result.ok { background: #e8f6ee; color: #227a4d; }
+.perm-result.bad { background: #fdecec; color: #b03636; }
+.perm-result.pending { background: var(--accent-soft); color: var(--accent-deep); }
+
+/* 动作测试台入口：和采集控制并列，但永远是独立页面，不在弹窗里做动作测试 */
+.action-entry {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 9px 11px; border-style: dashed; text-align: left;
+}
+.action-entry small { font-size: 10px; font-weight: 400; color: var(--sub); }
+
+.error {
+  margin: 10px 12px 0; padding: 9px 11px; border-radius: 9px;
+  background: #fdecec; color: #b03636; font-size: 11px; word-break: break-all;
+}
+
+.actions { padding: 12px 12px 4px; display: grid; gap: 8px; }
+.sub-actions { display: flex; gap: 8px; }
+button {
+  flex: 1; padding: 10px 6px; border: 1px solid var(--accent-line); border-radius: 9px;
+  background: var(--card); color: var(--accent-deep); cursor: pointer; font-size: 12px; font-weight: 600;
+}
+button:hover { background: var(--accent-soft); border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+footer {
+  padding: 11px 16px 14px; text-align: center; font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* 作为普通标签页打开时（例如从 options 点“返回面板”），
+   视口比扩展弹窗宽，居中放大成卡片，不再缩在左上角。 */
+@media (min-width: 560px) {
+  body {
+    width: 440px;
+    margin: 32px auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  header { padding: 20px 20px 16px; }
+  .panel { margin: 0 16px; padding: 6px 16px 18px; }
+  .actions { padding: 14px 16px 6px; }
+}

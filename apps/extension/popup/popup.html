@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+  <title>PageTap</title>
+</head>
+<body>
+  <header>
+    <img class="mark" src="../icons/brand.svg" alt="PageTap">
+    <div class="brand-text">
+      <h1>PageTap</h1>
+      <p>被动网络采集 · v1 仅 JSON 响应体</p>
+    </div>
+    <span id="dot" class="dot off"></span>
+  </header>
+
+  <main class="panel">
+    <div class="status-line">
+      <span class="status-label">连接状态</span>
+      <strong id="connText">连接中…</strong>
+    </div>
+    <div class="server-line">
+      <span>服务端</span><code id="wsUrl">—</code>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>已转发</span><strong id="sent">0</strong></div>
+      <div class="stat"><span>待发送</span><strong id="queued">0</strong></div>
+      <div class="stat"><span>丢弃</span><strong id="dropped">0</strong></div>
+    </div>
+
+    <div class="perm">
+      <button id="probe" class="probe-btn">检查 storage 权限</button>
+      <div id="permResult" class="perm-result" hidden></div>
+    </div>
+  </main>
+
+  <p id="error" class="error" hidden></p>
+
+  <section class="actions">
+    <button id="toggle" class="primary">暂停采集</button>
+    <button id="actions" class="action-entry">动作测试台 →<small>打开 URL / 后续动作，与采集隔离</small></button>
+    <div class="sub-actions">
+      <button id="reconnect">重连</button>
+      <button id="options">设置</button>
+    </div>
+  </section>
+
+  <footer>
+    无 debugger · 无重发 · 无 CDP
+  </footer>
+
+  <script src="../src/protocol.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

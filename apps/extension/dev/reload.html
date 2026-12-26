@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>PageTap Dev Reload</title>
+  <style>
+    body { font: 13px/1.6 system-ui, sans-serif; margin: 24px; color: #222; }
+    code { background: #f2f2f2; padding: 1px 5px; border-radius: 3px; }
+    #state { font-weight: 600; }
+    .ok { color: #0a7d33; }
+    .bad { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h2>PageTap 热重载监控</h2>
+  <p>状态：<span id="state">连接中…</span></p>
+  <p>构建号：<code id="stamp">—</code></p>
+  <p>改完源码保存即可，这里检测到新构建会调用 <code>chrome.runtime.reload()</code>。开发时可以一直开着这个标签页。</p>
+  <script src="reload.js"></script>
+</body>
+</html>

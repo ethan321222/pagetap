@@ -1,0 +1,27 @@
+{
+  "name": "@pagetap/watchdog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PageTap subprocess watchdog — spawn-and-supervise with trouble/done patterns, retry policy and Windows encoding handling.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx scripts/watchdog-regression.ts",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

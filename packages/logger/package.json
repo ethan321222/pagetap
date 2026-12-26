@@ -1,0 +1,31 @@
+{
+  "name": "@pagetap/logger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PageTap file logger — idempotent init, daily rotation and flush-on-shutdown.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx scripts/logger-regression.ts",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@pagetap/node-utils": "*",
+    "log4js": "^6.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

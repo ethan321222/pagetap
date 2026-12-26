@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>isTrusted 验证台</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #f6f7f9; color: #1c2027;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #171a1f; color: #e5e8ee; }
+    .card { background: #20242b; border-color: #333a45; }
+    input, button.act { background: #2a3039; color: #e5e8ee; border-color: #414a57; }
+    th { background: #262c35; }
+    td, th { border-color: #333a45; }
+    .target { background: #254a6e; color: #eaf4ff; }
+    code, .mono { background: #2a3039; }
+    .hint { color: #a7b0bd; }
+  }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .sub { color: #6b7482; margin: 0 0 18px; }
+  .card { background: #fff; border: 1px solid #dfe3e9; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.25fr); gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .target {
+    display: block; width: 100%; padding: 18px; margin: 4px 0 12px;
+    border: 2px dashed #5b8dc9; border-radius: 8px; cursor: pointer;
+    font-size: 15px; font-weight: 600; text-align: center;
+  }
+  .target:hover { border-color: #2f6fb5; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  button.act {
+    border: 1px solid #c9d0da; background: #fff; color: #1c2027;
+    border-radius: 6px; padding: 6px 11px; cursor: pointer; font-size: 13px;
+  }
+  button.act:hover { border-color: #4a83c0; }
+  button.act.primary { background: #2f6fb5; border-color: #2f6fb5; color: #fff; }
+  button.act.warn { border-color: #c98a3a; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #e7edf5; color: #37577c; margin-right: 4px; }
+  .hint { font-size: 12px; color: #6b7482; }
+  .mono, code { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+  code { padding: 1px 4px; border-radius: 3px; background: #eef1f5; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid #e4e8ee; padding: 5px 6px; text-align: left; white-space: nowrap; }
+  th { background: #f0f3f7; font-weight: 600; position: sticky; top: 0; }
+  .yes { color: #1a7f45; font-weight: 700; }
+  .no { color: #c0392b; font-weight: 700; }
+  .logwrap { max-height: 320px; overflow: auto; border: 1px solid #dfe3e9; border-radius: 6px; }
+  #verdict { font-size: 13px; }
+  #verdict table { margin-top: 8px; }
+  #scrollBox { height: 90px; overflow: auto; border: 1px solid #dfe3e9; border-radius: 6px; padding: 8px; margin-top: 8px; }
+  #scrollBox .filler { height: 420px; }
+  .status { padding: 6px 10px; border-radius: 6px; background: #eef3fa; margin-bottom: 8px; font-size: 13px; }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<h1>isTrusted 验证台</h1>
+<p class="sub">
+  判据：<code>isTrusted=true</code> 只取决于<strong>事件是否由用户代理（UA）派发</strong>，跟设备类型、事件类型、真人手点都无关。
+  脚本走 <code>dispatchEvent()</code> 一律 false；<code>el.click()</code> 是规范点名的例外，也是 false。
+  <br>本机 Chrome 实测：<code>isTrusted</code> 是每个 Event 实例<strong>自有且不可配置</strong>的 getter（<code>Event.prototype</code> 上没有），
+  因此 <code>Object.defineProperty(e,'isTrusted',...)</code> 会抛 <code>Cannot redefine property</code>，污染原型也会被实例属性遮蔽。
+</p>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>1. 目标按钮（真人点这里作对照组）</h2>
+      <button id="target" class="target" type="button">目标按钮 / 点我</button>
+      <div class="hint">按钮自身挂了 click handler，累计触发 <span id="hitCount" class="mono">0</span> 次。它不检查 isTrusted，所以任何一级都能触发功能；右侧表格才显示检测结果。</div>
+      <div id="scrollBox">
+        <div>滚动容器（用于验证程序化 scroll 事件）</div>
+        <div class="filler"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 分级实验（每级自动清空上轮日志）</h2>
+      <div class="row">
+        <button class="act primary" data-act="L0">L0 el.click()</button>
+        <button class="act" data-act="L1">L1 单个 dispatch click</button>
+        <button class="act" data-act="L2">L2 补齐事件序列+坐标</button>
+        <button class="act" data-act="L3">L3 L2 + 覆盖 isTrusted</button>
+      </div>
+      <div class="row">
+        <button class="act" data-act="ALL">依次跑 L0-L3</button>
+        <button class="act warn" id="pollute">污染 Event.prototype（可还原）</button>
+        <button class="act" id="clearLog">清空日志</button>
+      </div>
+      <p class="hint">
+        L3 尝试用 <code>Object.defineProperty</code> 把 click 事件改成 <code>isTrusted:true</code>，
+        成功与否会显示在下方「覆盖尝试结果」。「污染原型」是另一条路：改 <code>Event.prototype</code>，看能不能影响新建事件。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>3. 触摸 / 手机模式</h2>
+      <div class="row">
+        <button class="act" data-act="T1">T1 合成 TouchEvent 序列</button>
+        <button class="act" data-act="T2">T2 pointerType=touch 序列</button>
+      </div>
+      <p class="hint">
+        看点：合成 touch 之后<strong>浏览器不会自动生成后续兼容性 click</strong>（只有 trusted touch 序列才会）。
+        DevTools 设备模式 / Responsive Mode 只是改视口、UA、<code>maxTouchPoints</code> 并把鼠标输入转成 touch 事件，
+        <strong>不改变「谁派发事件」</strong>：你亲手点 → true；脚本 dispatch → false。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>4. 脚本能造出 trusted 事件的对照组</h2>
+      <div class="row">
+        <button class="act" data-act="U1">U1 el.focus() → focus</button>
+        <button class="act" data-act="U2">U2 scrollTop 改动 → scroll</button>
+        <button class="act" data-act="U3">U3 postMessage → message</button>
+      </div>
+      <p class="hint">这三类事件由 UA 派发，isTrusted=true，且不需要真人。但它们不是 click，也不能用来顶替点击。</p>
+    </div>
+
+    <div class="card">
+      <h2>5. 等待外部输入（8 秒）</h2>
+      <div class="row">
+        <button class="act primary" id="external">开始监听</button>
+        <span id="countdown" class="hint"></span>
+      </div>
+      <p class="hint">
+        期间本页不派发任何事件。你可以：真人点按钮、在 DevTools 设备模式下点、用系统级注入脚本点、
+        或真机/模拟器执行 <code>adb shell input tap X Y</code>。看结果是不是 6/6。
+      </p>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>检测结论</h2>
+      <div id="verdict" class="status">还没跑。先点一下上面的目标按钮，或跑一次 L0。</div>
+    </div>
+
+    <div class="card">
+      <h2>事件日志 <span class="hint">（表面值 = 站点 handler 里 e.isTrusted；真值 = 实例自有 getter 读到的原始值）</span></h2>
+      <div class="logwrap">
+        <table id="logTable">
+          <thead><tr>
+            <th>type</th><th>表面</th><th>真值</th><th>自有属性</th>
+            <th>detail</th><th>坐标</th><th>pointerType</th><th>userActivation</th>
+          </tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>怎么判读</h2>
+      <ul class="hint">
+        <li><strong>真人 / OS 注入 / CDP Input.dispatchMouseEvent / Electron sendInputEvent / adb input tap</strong>：6/6，事件从 Blink 输入路径进来。</li>
+        <li><strong>L0 / L1</strong>：2/6，descriptor 形态与原型两项天然 PASS，但表面值和真值都是 false。</li>
+        <li><strong>L2</strong>：补齐事件序列和真实坐标后多过 1 项，trusted 两项仍然 false。</li>
+        <li><strong>L3</strong>：Chrome 里覆盖直接抛 TypeError —— <strong>连表面值都改不了</strong>，这是本页最关键的结论。</li>
+        <li><strong>污染原型</strong>：Chrome 里实例自有 getter 遮蔽原型，新建事件依旧 false；换个浏览器即便生效，检测项 4 也会 BLOCK。</li>
+        <li><code>navigator.userActivation.isActive</code> 只有真实用户激活才为 true，JS 层补不回来，影响 <code>window.open</code>、剪贴板、全屏等。</li>
+        <li>注意：userActivation 是<strong>页面级的约 5 秒临时窗口</strong>，不是事件属性。你刚用真人手点过分级按钮时，脚本派发的 click 也会短暂「蹭到」true，所以这一项在连续实验里可能误判 —— 静置几秒再测才准。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Chrome puts isTrusted on EACH Event instance as a non-configurable own
+  // accessor (NOT on Event.prototype). Cache the pristine value per event in a
+  // WeakMap so prototype pollution cannot affect the "truth" column.
+  var truthMap = new WeakMap();
+  function truthOf(e) {
+    try {
+      var d = Object.getOwnPropertyDescriptor(e, 'isTrusted');
+      if (d && d.get) return !!d.get.call(e);
+      return !!e.isTrusted;
+    } catch (_) { return false; }
+  }
+  function markTruth(e) {
+    if (!truthMap.has(e)) { try { truthMap.set(e, truthOf(e)); } catch (_) {} }
+  }
+  var lastOverride = '';
+  var btn = document.getElementById('target');
+  var logBody = document.getElementById('logBody');
+  var verdict = document.getElementById('verdict');
+  var hitCount = document.getElementById('hitCount');
+  var polluteBtn = document.getElementById('pollute');
+  var externalBtn = document.getElementById('external');
+  var countdownEl = document.getElementById('countdown');
+  var scrollBox = document.getElementById('scrollBox');
+
+  var recent = [];
+  var pending = null;
+  var polluted = false;
+  var pollutedOrig = null;
+  var hits = 0;
+  var externalMode = false;
+
+  function surface(e) { try { return !!e.isTrusted; } catch (_) { return null; } }
+  function truth(e) { return truthMap.has(e) ? truthMap.get(e) : truthOf(e); }
+  function ownDesc(e) { try { return Object.getOwnPropertyDescriptor(e, 'isTrusted'); } catch (_) { return null; } }
+  function ownProp(e) { return Object.prototype.hasOwnProperty.call(e, 'isTrusted'); }
+  function activation() { return navigator.userActivation ? navigator.userActivation.isActive : null; }
+  function esc(v) {
+    if (v === true) return '<span class="yes">true</span>';
+    if (v === false) return '<span class="no">false</span>';
+    if (v === null || v === undefined || v === '') return '-';
+    return String(v).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; });
+  }
+
+  function record(e) {
+    markTruth(e);
+    recent.push({ type: e.type, e: e, t: performance.now() });
+    var tr = document.createElement('tr');
+    var xy = (typeof e.clientX === 'number' && (e.clientX || e.clientY))
+      ? Math.round(e.clientX) + ',' + Math.round(e.clientY) : '0,0';
+    tr.innerHTML =
+      '<td>' + esc(e.type) + '</td>' +
+      '<td>' + esc(surface(e)) + '</td>' +
+      '<td>' + esc(truth(e)) + '</td>' +
+      '<td>' + esc(ownProp(e)) + '</td>' +
+      '<td>' + esc(e.detail === undefined ? null : e.detail) + '</td>' +
+      '<td>' + esc(xy) + '</td>' +
+      '<td>' + esc(e.pointerType || null) + '</td>' +
+      '<td>' + esc(activation()) + '</td>';
+    logBody.insertBefore(tr, logBody.firstChild);
+    while (logBody.children.length > 120) logBody.removeChild(logBody.lastChild);
+  }
+
+  var WATCH = ['pointermove', 'pointerover', 'pointerdown', 'pointerup',
+    'mousemove', 'mouseover', 'mousedown', 'mouseup', 'click',
+    'touchstart', 'touchmove', 'touchend', 'focus', 'blur'];
+  WATCH.forEach(function (t) {
+    document.addEventListener(t, function (e) {
+      record(e);
+      // Only a click ON THE TARGET BUTTON counts as an external/real input.
+      // Clicks on the experiment buttons must not overwrite this round's verdict.
+      if (e.type === 'click' && e.target === btn && !pending) {
+        setTimeout(function () { evaluate(externalMode ? '外部/系统注入输入' : '外部/真人输入'); }, 40);
+      }
+    }, true);
+  });
+  window.addEventListener('message', record, true);
+  // Only one scroll listener: capture on document already sees both the window
+  // and the inner scroll box, so registering on window as well would double-log.
+  document.addEventListener('scroll', record, true);
+
+  btn.addEventListener('click', function () {
+    hits += 1;
+    hitCount.textContent = String(hits);
+  });
+
+  // ---------------------------------------------------------------- evaluate
+
+  var CHECKS = [
+    ['表面 e.isTrusted === true', function (e) { return surface(e) === true; }],
+    ['实例自有 getter 读真值', function (e) { return truth(e) === true; }],
+    ['isTrusted 仍是不可配置的 accessor', function (e) {
+      var d = ownDesc(e);
+      return !!d && typeof d.get === 'function' && d.configurable === false;
+    }],
+    ['Event.prototype 的 getter 仍是原生', function () {
+      var d = Object.getOwnPropertyDescriptor(Event.prototype, 'isTrusted');
+      if (!d) return true; // Chrome: property lives on the instance instead
+      return typeof d.get === 'function' && String(d.get).indexOf('[native code]') !== -1;
+    }],
+    ['完整输入序列 + detail=1 + 真实坐标', function (e, seq) {
+      return ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].every(function (t) { return seq.has(t); }) &&
+        e.detail === 1 && e.clientX > 0 && e.clientY > 0;
+    }],
+    ['navigator.userActivation.isActive', function () { return activation() === true; }]
+  ];
+
+  function evaluate(label) {
+    var clicks = recent.filter(function (r) { return r.type === 'click'; });
+    if (!clicks.length) {
+      verdict.innerHTML = '<strong>' + esc(label) + '</strong>：本轮没有产生 click 事件。' +
+        '<br><span class="hint">若跑的是 U1/U2/U3/T1，请看下方日志里对应事件的「真值」列 —— 它们能是 true，但不是 click，也不能顶替点击。</span>';
+      return;
+    }
+    var last = clicks[clicks.length - 1];
+    var e = last.e;
+    var seq = new Set(recent.filter(function (r) {
+      return r.t >= last.t - 900 && r.t <= last.t;
+    }).map(function (r) { return r.type; }));
+
+    var pass = 0;
+    var rows = CHECKS.map(function (c) {
+      var ok = false;
+      try { ok = !!c[1](e, seq); } catch (_) { ok = false; }
+      if (ok) pass += 1;
+      return '<tr><td>' + esc(c[0]) + '</td><td>' + (ok ? '<span class="yes">PASS</span>' : '<span class="no">BLOCK</span>') + '</td></tr>';
+    }).join('');
+
+    var summary = pass === 6
+      ? '事件由用户代理派发，检测面全过。'
+      : '脚本派发的事件，真值那几项补不回来。';
+    var extra = lastOverride
+      ? '<p class="hint"><strong>覆盖尝试结果</strong>：' + esc(lastOverride) + '</p>'
+      : '';
+    verdict.innerHTML =
+      '<div class="status"><strong>' + esc(label) + '</strong> — 6 项中通过 <strong>' + pass + '/6</strong>。' + esc(summary) + '</div>' +
+      '<table><thead><tr><th>模拟检测项</th><th>结果</th></tr></thead><tbody>' + rows + '</tbody></table>' + extra +
+      '<p class="hint">本轮 click：表面值=' + esc(surface(e)) + '，实例自有 getter 真值=' + esc(truth(e)) +
+      '，自有属性=' + esc(ownProp(e)) + '，detail=' + esc(e.detail) +
+      '，坐标=' + esc(Math.round(e.clientX) + ',' + Math.round(e.clientY)) +
+      '，userActivation=' + esc(activation()) + '</p>';
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  function center() {
+    var r = btn.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  function init(type, x, y, pointerType) {
+    var down = /down$/.test(type);
+    return {
+      bubbles: true, cancelable: true, view: window,
+      clientX: x, clientY: y, screenX: x, screenY: y,
+      button: 0, buttons: down ? 1 : 0, detail: 1,
+      pointerId: 1, pointerType: pointerType || 'mouse', isPrimary: true,
+      relatedTarget: null
+    };
+  }
+
+  function dispatchSeq(types, x, y, opts) {
+    opts = opts || {};
+    types.forEach(function (t) {
+      var Ctor = t.indexOf('pointer') === 0 ? PointerEvent : MouseEvent;
+      var e = new Ctor(t, init(t, x, y, opts.pointerType));
+      markTruth(e);
+      if (opts.tryFakeTrusted && t === 'click') {
+        var d = ownDesc(e);
+        try {
+          Object.defineProperty(e, 'isTrusted', { value: true, configurable: true });
+          lastOverride = 'SUCCESS — e.isTrusted 现在是 ' + e.isTrusted;
+        } catch (err) {
+          lastOverride = 'FAILED — ' + (err && err.message) +
+            '；原 descriptor=' + (d && d.get ? 'accessor' : 'data') +
+            ', configurable=' + (d ? d.configurable : '?');
+        }
+      }
+      btn.dispatchEvent(e);
+    });
+  }
+
+  var FULL = ['pointermove', 'pointerover', 'pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
+
+  function makeTouch(x, y) {
+    return new Touch({ identifier: 1, target: btn, clientX: x, clientY: y,
+      screenX: x, screenY: y, pageX: x, pageY: y });
+  }
+
+  var ACTIONS = {
+    L0: function () { btn.click(); },
+    L1: function () {
+      var c = center();
+      btn.dispatchEvent(new MouseEvent('click', init('click', c.x, c.y)));
+    },
+    L2: function () { var c = center(); dispatchSeq(FULL, c.x, c.y); },
+    L3: function () { var c = center(); dispatchSeq(FULL, c.x, c.y, { tryFakeTrusted: true }); },
+    T1: function () {
+      var c = center();
+      var t = makeTouch(c.x, c.y);
+      btn.dispatchEvent(new TouchEvent('touchstart', {
+        bubbles: true, cancelable: true, touches: [t], targetTouches: [t], changedTouches: [t]
+      }));
+      btn.dispatchEvent(new TouchEvent('touchend', {
+        bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t]
+      }));
+    },
+    T2: function () {
+      var c = center();
+      dispatchSeq(FULL, c.x, c.y, { pointerType: 'touch' });
+    },
+    U1: function () { btn.focus(); btn.blur(); },
+    U2: function () { scrollBox.scrollTop += 40; },
+    U3: function () { window.postMessage({ pagetapProbe: Date.now() }, '*'); }
+  };
+
+  function run(label, fn) {
+    recent.length = 0;
+    lastOverride = '';
+    pending = label;
+    try { fn(); } catch (err) {
+      verdict.innerHTML = '<strong>' + esc(label) + '</strong> 执行出错：' + esc(err && err.message);
+    }
+    pending = null;
+    evaluate(label);
+  }
+
+  document.querySelectorAll('[data-act]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var key = b.getAttribute('data-act');
+      if (key === 'ALL') {
+        var i = 0;
+        var step = function () {
+          if (i >= 4) return;
+          var k = 'L' + i;
+          run(k, ACTIONS[k]);
+          i += 1;
+          setTimeout(step, 260);
+        };
+        step();
+        return;
+      }
+      run(key, ACTIONS[key]);
+    });
+  });
+
+  polluteBtn.addEventListener('click', function () {
+    if (!polluted) {
+      pollutedOrig = Object.getOwnPropertyDescriptor(Event.prototype, 'isTrusted');
+      Object.defineProperty(Event.prototype, 'isTrusted', {
+        configurable: true, get: function () { return true; }
+      });
+      var probe = new MouseEvent('click');
+      record(probe);
+      var protoVal = probe.isTrusted;
+      polluted = true;
+      polluteBtn.textContent = '还原 Event.prototype';
+      verdict.innerHTML = '<strong>已污染 Event.prototype</strong>：新建事件的 e.isTrusted = ' +
+        '<span class="' + (protoVal ? 'yes' : 'no') + '">' + protoVal + '</span>。' +
+        (protoVal ? ' 该浏览器原型生效，但检测项 4 会 BLOCK。'
+                  : ' Chrome 的实例自有 getter 遮蔽了原型 —— 污染完全无效。') +
+        '<br><span class="hint">再跑一次 L2 看 6 项检测；用完记得还原。</span>';
+    } else {
+      if (pollutedOrig) Object.defineProperty(Event.prototype, 'isTrusted', pollutedOrig);
+      else delete Event.prototype.isTrusted;
+      polluted = false;
+      polluteBtn.textContent = '污染 Event.prototype（可还原）';
+      verdict.innerHTML = '已还原 Event.prototype 到原生状态。';
+    }
+  });
+
+  document.getElementById('clearLog').addEventListener('click', function () {
+    logBody.textContent = '';
+    recent.length = 0;
+  });
+
+  externalBtn.addEventListener('click', function () {
+    if (externalMode) return;
+    recent.length = 0;
+    logBody.textContent = '';
+    externalMode = true;
+    var left = 8;
+    countdownEl.textContent = '监听中 ' + left + ' 秒，请点击目标按钮';
+    verdict.innerHTML = '<strong>等待外部输入…</strong> 本页不会派发任何事件。';
+    var timer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        externalMode = false;
+        countdownEl.textContent = '监听结束';
+        return;
+      }
+      countdownEl.textContent = '监听中 ' + left + ' 秒，请点击目标按钮';
+    }, 1000);
+  });
+})();
+</script>
+</body>
+</html>

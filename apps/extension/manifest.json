@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "PageTap - In-Page Network Tap",
+  "short_name": "PageTap",
+  "version": "0.1.0",
+  "description": "Passively observe in-page fetch/XHR traffic and stream records to a receiver of your choice. No debugger, no replay, no CDP.",
+  "minimum_chrome_version": "114",
+
+  "permissions": [
+    "storage",
+    "webRequest",
+    "webNavigation",
+    "scripting",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+
+  "background": {
+    "service_worker": "src/service-worker.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/protocol.js", "src/main-world.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/protocol.js", "src/content-bridge.js", "src/dom-scanner.js", "src/dom-reader.js", "src/load-probe.js", "src/scroller.js", "src/interactives-runner.js", "src/actions/action-runner.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+
+  "action": {
+    "default_title": "PageTap",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "pagetap-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PageTap - passive in-page network capture and browser control toolkit.",
+  "workspaces": [
+    "apps/*",
+    "apps/desk/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build:protocol && npm run build:core && npm run build:archive && npm run build:queue && npm run build:node-utils && npm run build:executor && npm run build:watchdog && npm run build:logger && npm run build:media && npm run build:extension",
+    "build:protocol": "npm run build -w @pagetap/protocol",
+    "build:core": "npm run build -w @pagetap/core",
+    "build:archive": "npm run build -w @pagetap/archive",
+    "build:queue": "npm run build -w @pagetap/queue",
+    "build:node-utils": "npm run build -w @pagetap/node-utils",
+    "build:executor": "npm run build -w @pagetap/executor",
+    "build:watchdog": "npm run build -w @pagetap/watchdog",
+    "build:logger": "npm run build -w @pagetap/logger",
+    "build:media": "npm run build -w @pagetap/media",
+    "build:extension": "npm run build -w pagetap",
+    "typecheck": "npm run typecheck -w @pagetap/protocol && npm run typecheck -w @pagetap/core && npm run typecheck -w @pagetap/archive && npm run typecheck -w @pagetap/queue && npm run typecheck -w @pagetap/node-utils && npm run typecheck -w @pagetap/executor && npm run typecheck -w @pagetap/watchdog && npm run typecheck -w @pagetap/logger && npm run typecheck -w @pagetap/media && npm run typecheck -w pagetap && npm run typecheck -w pagetap-server && npm run typecheck -w @pagetap/cli && npm run typecheck:build",
+    "test": "npm run test -w @pagetap/core && npm run test -w @pagetap/archive && npm run test -w @pagetap/queue && npm run test -w @pagetap/node-utils && npm run test -w @pagetap/executor && npm run test -w @pagetap/watchdog && npm run test -w @pagetap/logger && npm run test -w @pagetap/media && npm run test:extension && npm run test:server && npm run test:cli",
+    "test:extension": "npm run selftest -w pagetap && npm run rpc-test -w pagetap",
+    "test:server": "npm run selftest -w pagetap-server && npm run forward-test -w pagetap-server && npm run records-test -w pagetap-server && npm run rpc-test -w pagetap-server",
+    "verify": "npm run check:boundaries && npm run build && npm run typecheck && npm test",
+    "clean": "node -e \"for (const d of ['packages/protocol/dist', 'packages/core/dist', 'packages/archive/dist', 'packages/queue/dist', 'packages/node-utils/dist', 'packages/logger/dist', 'packages/media/dist', 'apps/extension/dist']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
+    "dev": "npm run dev -w pagetap",
+    "zip": "npm run zip -w pagetap",
+    "pt": "node scripts/build/dev.mjs",
+    "build:pt": "node scripts/build/build.mjs",
+    "build:pt:all": "node scripts/build/build.mjs --all",
+    "test:cli": "npm run cli-test -w @pagetap/cli",
+    "check:boundaries": "node scripts/build/check-boundaries.mjs",
+    "typecheck:build": "tsc -p scripts/build/tsconfig.json"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
