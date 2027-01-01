@@ -87,6 +87,7 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: >
           gh release create "${GITHUB_REF_NAME}"
           artifacts/pagetap-extension-zip/pagetap.zip
